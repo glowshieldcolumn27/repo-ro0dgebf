@@ -1,5 +1,7 @@
 """Custom data structure utilities."""
 
+from src.utils.type_guards import require_positive_int
+
 
 class Stack:
     """A simple stack implementation using a list."""
@@ -67,8 +69,7 @@ class LRUCache:
     """A Least Recently Used (LRU) cache implementation."""
 
     def __init__(self, capacity):
-        if not isinstance(capacity, int) or capacity <= 0:
-            raise ValueError("Capacity must be a positive integer")
+        require_positive_int(capacity, "Capacity")
         self._capacity = capacity
         self._cache = {}
         self._order = []
@@ -131,8 +132,7 @@ def flatten(nested_list, max_depth=100):
 
 def chunk_list(lst, chunk_size):
     """Split a list into chunks of a specified size."""
-    if not isinstance(chunk_size, int) or chunk_size <= 0:
-        raise ValueError("chunk_size must be a positive integer")
+    require_positive_int(chunk_size, "chunk_size")
     return [lst[i : i + chunk_size] for i in range(0, len(lst), chunk_size)]
 
 

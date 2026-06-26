@@ -2,13 +2,12 @@
 
 import math
 
+from src.utils.type_guards import require_int, require_non_negative_int, require_non_empty
+
 
 def factorial(n):
     """Calculate the factorial of a non-negative integer."""
-    if not isinstance(n, int):
-        raise TypeError("Input must be an integer")
-    if n < 0:
-        raise ValueError("Input must be non-negative")
+    require_non_negative_int(n)
     if n == 0:
         return 1
     result = 1
@@ -19,10 +18,7 @@ def factorial(n):
 
 def fibonacci(n):
     """Return the nth Fibonacci number (0-indexed)."""
-    if not isinstance(n, int):
-        raise TypeError("Input must be an integer")
-    if n < 0:
-        raise ValueError("Input must be non-negative")
+    require_non_negative_int(n)
     if n <= 1:
         return n
     a, b = 0, 1
@@ -33,8 +29,7 @@ def fibonacci(n):
 
 def is_prime(n):
     """Check if a number is prime."""
-    if not isinstance(n, int):
-        raise TypeError("Input must be an integer")
+    require_int(n)
     if n < 2:
         return False
     if n == 2:
@@ -75,15 +70,13 @@ def clamp(value, min_value, max_value):
 
 def mean(numbers):
     """Calculate the arithmetic mean of a list of numbers."""
-    if not numbers:
-        raise ValueError("Input list must not be empty")
+    require_non_empty(numbers)
     return sum(numbers) / len(numbers)
 
 
 def median(numbers):
     """Calculate the median of a list of numbers."""
-    if not numbers:
-        raise ValueError("Input list must not be empty")
+    require_non_empty(numbers)
     sorted_nums = sorted(numbers)
     n = len(sorted_nums)
     mid = n // 2
