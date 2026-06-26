@@ -239,3 +239,39 @@ class TestPathTraversalProtection:
         link.symlink_to(target)
         with pytest.raises(ValueError, match="Path traversal detected"):
             list_files(link, base_dir=tmp_dir)
+
+
+class TestErrorPropagation:
+    """Tests for improved error propagation with context."""
+
+    def test_read_json_invalid_json_raises_valueerror(self, tmp_dir):
+        filepath = tmp_dir / "bad.json"
+        filepath.write_text("{invalid json content")
+        with pytest.raises(ValueError, match="Invalid JSON in file"):
+            read_json(filepath)
+
+    def test_read_json_invalid_json_includes_filepath(self, tmp_dir):
+        filepath = tmp_dir / "bad.json"
+        filepath.write_text("{not valid")
+        with pytest.raises(ValueError, match=str(filepath)):
+            read_json(filepath)
+
+    def test_write_json_non_serializable_raises_typeerror(self, tmp_dir):
+        filepath = tmp_dir / "out.json"
+        with pytest.raises(TypeError, match="Failed to serialize data"):
+            write_json(filepath, {"key": object()})
+
+    def test_write_json_error_includes_filepath(self, tmp_dir):
+        filepath = tmp_dir / "out.json"
+        with pytest.raises(TypeError, match=str(filepath)):
+            write_json(filepath, {"key": object()})
+
+    def test_write_csv_non_dict_item_raises_typeerror(self, tmp_dir):
+        filepath = tmp_dir / "out.csv"
+        with pytest.raises(TypeError, match="Expected dict at index 1"):
+            write_csv(filepath, [{"a": "1"}, "not a dict"])
+
+    def test_write_csv_non_dict_first_item_raises_typeerror(self, tmp_dir):
+        filepath = tmp_dir / "out.csv"
+        with pytest.raises(TypeError, match="Expected dict at index 0"):
+            write_csv(filepath, [42])

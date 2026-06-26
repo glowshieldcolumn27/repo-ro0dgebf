@@ -30,6 +30,11 @@ def read_json(filepath, base_dir=None):
     Args:
         filepath: Path to the JSON file.
         base_dir: If provided, filepath must resolve within this directory.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        ValueError: If the file does not have a .json extension or contains
+            invalid JSON.
     """
     filepath = _resolve_safe_path(filepath, base_dir)
     if not filepath.exists():
@@ -37,7 +42,12 @@ def read_json(filepath, base_dir=None):
     if not filepath.suffix == ".json":
         raise ValueError("File must have .json extension")
     with open(filepath, "r", encoding="utf-8") as f:
-        return json.load(f)
+        try:
+            return json.load(f)
+        except json.JSONDecodeError as e:
+            raise ValueError(
+                f"Invalid JSON in file '{filepath}': {e}"
+            ) from e
 
 
 def write_json(filepath, data, indent=2, base_dir=None):
@@ -48,11 +58,19 @@ def write_json(filepath, data, indent=2, base_dir=None):
         data: Data to serialize.
         indent: JSON indentation level.
         base_dir: If provided, filepath must resolve within this directory.
+
+    Raises:
+        TypeError: If data contains non-serializable objects.
     """
     filepath = _resolve_safe_path(filepath, base_dir)
     filepath.parent.mkdir(parents=True, exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=indent)
+        try:
+            json.dump(data, f, indent=indent)
+        except TypeError as e:
+            raise TypeError(
+                f"Failed to serialize data to JSON file '{filepath}': {e}"
+            ) from e
 
 
 def read_csv_as_dicts(filepath, base_dir=None):
@@ -61,6 +79,11 @@ def read_csv_as_dicts(filepath, base_dir=None):
     Args:
         filepath: Path to the CSV file.
         base_dir: If provided, filepath must resolve within this directory.
+
+    Raises:
+        FileNotFoundError: If the file does not exist.
+        ValueError: If the file does not have a .csv extension or contains
+            malformed CSV data.
     """
     filepath = _resolve_safe_path(filepath, base_dir)
     if not filepath.exists():
@@ -68,8 +91,13 @@ def read_csv_as_dicts(filepath, base_dir=None):
     if not filepath.suffix == ".csv":
         raise ValueError("File must have .csv extension")
     with open(filepath, "r", encoding="utf-8", newline="") as f:
-        reader = csv.DictReader(f)
-        return list(reader)
+        try:
+            reader = csv.DictReader(f)
+            return list(reader)
+        except csv.Error as e:
+            raise ValueError(
+                f"Failed to parse CSV file '{filepath}': {e}"
+            ) from e
 
 
 def write_csv(filepath, data, fieldnames=None, base_dir=None):
@@ -80,17 +108,31 @@ def write_csv(filepath, data, fieldnames=None, base_dir=None):
         data: List of dictionaries to write.
         fieldnames: Optional list of column names.
         base_dir: If provided, filepath must resolve within this directory.
+
+    Raises:
+        ValueError: If data is empty.
+        TypeError: If data items are not dictionaries.
     """
     filepath = _resolve_safe_path(filepath, base_dir)
     filepath.parent.mkdir(parents=True, exist_ok=True)
     if not data:
         raise ValueError("Data must not be empty")
+    for i, item in enumerate(data):
+        if not isinstance(item, dict):
+            raise TypeError(
+                f"Expected dict at index {i}, got {type(item).__name__}"
+            )
     if fieldnames is None:
         fieldnames = list(data[0].keys())
     with open(filepath, "w", encoding="utf-8", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=fieldnames)
         writer.writeheader()
-        writer.writerows(data)
+        try:
+            writer.writerows(data)
+        except (ValueError, csv.Error) as e:
+            raise ValueError(
+                f"Failed to write CSV to '{filepath}': {e}"
+            ) from e
 
 
 def get_file_size(filepath, base_dir=None):

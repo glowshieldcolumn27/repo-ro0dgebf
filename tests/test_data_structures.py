@@ -244,3 +244,35 @@ class TestUniqueOrdered:
 
     def test_strings(self):
         assert unique_ordered(["b", "a", "b", "c"]) == ["b", "a", "c"]
+
+
+class TestInputValidation:
+    """Tests for input validation and error propagation."""
+
+    def test_flatten_non_list_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list"):
+            flatten("not a list")
+
+    def test_flatten_tuple_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list"):
+            flatten((1, 2, 3))
+
+    def test_flatten_none_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list"):
+            flatten(None)
+
+    def test_chunk_list_non_list_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list"):
+            chunk_list("abc", 2)
+
+    def test_chunk_list_tuple_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list"):
+            chunk_list((1, 2, 3), 2)
+
+    def test_unique_ordered_non_list_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list"):
+            unique_ordered("abc")
+
+    def test_unique_ordered_unhashable_items_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Unhashable item at index"):
+            unique_ordered([{"a": 1}, {"b": 2}])

@@ -110,8 +110,13 @@ def flatten(nested_list, max_depth=100):
             stack overflow from maliciously crafted deeply-nested input.
 
     Raises:
+        TypeError: If nested_list is not a list.
         RecursionError: If nesting exceeds max_depth.
     """
+    if not isinstance(nested_list, list):
+        raise TypeError(
+            f"Expected a list, got {type(nested_list).__name__}"
+        )
 
     def _flatten(lst, current_depth):
         if current_depth > max_depth:
@@ -130,18 +135,40 @@ def flatten(nested_list, max_depth=100):
 
 
 def chunk_list(lst, chunk_size):
-    """Split a list into chunks of a specified size."""
+    """Split a list into chunks of a specified size.
+
+    Raises:
+        TypeError: If lst is not a list.
+        ValueError: If chunk_size is not a positive integer.
+    """
+    if not isinstance(lst, list):
+        raise TypeError(
+            f"Expected a list, got {type(lst).__name__}"
+        )
     if not isinstance(chunk_size, int) or chunk_size <= 0:
         raise ValueError("chunk_size must be a positive integer")
     return [lst[i : i + chunk_size] for i in range(0, len(lst), chunk_size)]
 
 
 def unique_ordered(lst):
-    """Return unique elements preserving order."""
+    """Return unique elements preserving order.
+
+    Raises:
+        TypeError: If lst is not a list or contains unhashable items.
+    """
+    if not isinstance(lst, list):
+        raise TypeError(
+            f"Expected a list, got {type(lst).__name__}"
+        )
     seen = set()
     result = []
-    for item in lst:
-        if item not in seen:
-            seen.add(item)
-            result.append(item)
+    for i, item in enumerate(lst):
+        try:
+            if item not in seen:
+                seen.add(item)
+                result.append(item)
+        except TypeError as e:
+            raise TypeError(
+                f"Unhashable item at index {i}: {e}"
+            ) from e
     return result

@@ -209,3 +209,33 @@ class TestMedian:
     def test_empty_list_raises(self):
         with pytest.raises(ValueError):
             median([])
+
+
+class TestInputValidation:
+    """Tests for input validation and error propagation."""
+
+    def test_mean_non_list_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list or tuple"):
+            mean("not a list")
+
+    def test_mean_non_numeric_item_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected numeric value at index 2"):
+            mean([1, 2, "three"])
+
+    def test_mean_none_item_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected numeric value at index 0"):
+            mean([None])
+
+    def test_mean_accepts_tuple(self):
+        assert mean((1, 2, 3)) == 2.0
+
+    def test_median_non_list_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected a list or tuple"):
+            median(42)
+
+    def test_median_non_numeric_item_raises_typeerror(self):
+        with pytest.raises(TypeError, match="Expected numeric value at index 1"):
+            median([1, "two", 3])
+
+    def test_median_accepts_tuple(self):
+        assert median((1, 2, 3)) == 2

@@ -74,16 +74,44 @@ def clamp(value, min_value, max_value):
 
 
 def mean(numbers):
-    """Calculate the arithmetic mean of a list of numbers."""
+    """Calculate the arithmetic mean of a list of numbers.
+
+    Raises:
+        TypeError: If input is not a list or contains non-numeric items.
+        ValueError: If the list is empty.
+    """
+    if not isinstance(numbers, (list, tuple)):
+        raise TypeError(
+            f"Expected a list or tuple, got {type(numbers).__name__}"
+        )
     if not numbers:
         raise ValueError("Input list must not be empty")
+    for i, item in enumerate(numbers):
+        if not isinstance(item, (int, float)):
+            raise TypeError(
+                f"Expected numeric value at index {i}, got {type(item).__name__}"
+            )
     return sum(numbers) / len(numbers)
 
 
 def median(numbers):
-    """Calculate the median of a list of numbers."""
+    """Calculate the median of a list of numbers.
+
+    Raises:
+        TypeError: If input is not a list or contains non-numeric items.
+        ValueError: If the list is empty.
+    """
+    if not isinstance(numbers, (list, tuple)):
+        raise TypeError(
+            f"Expected a list or tuple, got {type(numbers).__name__}"
+        )
     if not numbers:
         raise ValueError("Input list must not be empty")
+    for i, item in enumerate(numbers):
+        if not isinstance(item, (int, float)):
+            raise TypeError(
+                f"Expected numeric value at index {i}, got {type(item).__name__}"
+            )
     sorted_nums = sorted(numbers)
     n = len(sorted_nums)
     mid = n // 2
