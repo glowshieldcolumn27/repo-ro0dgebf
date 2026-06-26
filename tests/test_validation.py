@@ -177,6 +177,33 @@ class TestSanitizeHtml:
         with pytest.raises(TypeError):
             sanitize_html(123)
 
+    def test_removes_html_comments(self):
+        assert sanitize_html("Hello<!-- secret -->World") == "HelloWorld"
+
+    def test_removes_multiline_comments(self):
+        assert sanitize_html("A<!--\nmultiline\n-->B") == "AB"
+
+    def test_removes_script_tags(self):
+        result = sanitize_html("<script>alert('xss')</script>")
+        assert "<script>" not in result
+        assert "alert" in result  # content is preserved, tags removed
+
+    def test_removes_javascript_uri(self):
+        result = sanitize_html("javascript:alert(1)")
+        assert "javascript:" not in result.lower()
+
+    def test_removes_javascript_uri_case_insensitive(self):
+        result = sanitize_html("JavaScript:alert(1)")
+        assert "javascript:" not in result.lower()
+
+    def test_removes_data_uri(self):
+        result = sanitize_html("data:text/html,<script>alert(1)</script>")
+        assert "data:" not in result.lower()
+
+    def test_removes_unclosed_tag_at_end(self):
+        result = sanitize_html("Hello<script")
+        assert "<script" not in result
+
 
 class TestValidateDateFormat:
     def test_valid_date_default_format(self):

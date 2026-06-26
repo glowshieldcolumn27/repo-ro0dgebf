@@ -72,10 +72,27 @@ def is_valid_phone(phone):
 
 
 def sanitize_html(text):
-    """Remove HTML tags from a string."""
+    """Remove HTML tags and dangerous patterns from a string.
+
+    Strips all HTML/XML tags (including unclosed tags, comments, and
+    CDATA sections) and removes javascript:/data: URI schemes that
+    could enable XSS when the output is embedded in HTML attributes.
+    """
     if not isinstance(text, str):
         raise TypeError("Input must be a string")
-    return re.sub(r"<[^>]+>", "", text)
+    # Remove HTML comments (which may contain '>' characters)
+    text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
+    # Remove CDATA sections
+    text = re.sub(r"<!\[CDATA\[.*?\]\]>", "", text, flags=re.DOTALL)
+    # Remove complete tags (opening, closing, self-closing)
+    text = re.sub(r"<[^>]+>", "", text)
+    # Remove unclosed tags (e.g. '<script' without closing '>')
+    text = re.sub(r"<[^>]*$", "", text)
+    text = re.sub(r"^[^<]*>", "", text)
+    # Remove dangerous URI schemes
+    text = re.sub(r"javascript\s*:", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"data\s*:", "", text, flags=re.IGNORECASE)
+    return text
 
 
 def validate_date_format(date_string, fmt="%Y-%m-%d"):
