@@ -101,15 +101,32 @@ class LRUCache:
         return self._capacity
 
 
-def flatten(nested_list):
-    """Flatten a nested list into a single list."""
-    result = []
-    for item in nested_list:
-        if isinstance(item, list):
-            result.extend(flatten(item))
-        else:
-            result.append(item)
-    return result
+def flatten(nested_list, max_depth=100):
+    """Flatten a nested list into a single list.
+
+    Args:
+        nested_list: The list to flatten.
+        max_depth: Maximum recursion depth (default 100). Prevents
+            stack overflow from maliciously crafted deeply-nested input.
+
+    Raises:
+        RecursionError: If nesting exceeds max_depth.
+    """
+
+    def _flatten(lst, current_depth):
+        if current_depth > max_depth:
+            raise RecursionError(
+                f"Maximum nesting depth ({max_depth}) exceeded"
+            )
+        result = []
+        for item in lst:
+            if isinstance(item, list):
+                result.extend(_flatten(item, current_depth + 1))
+            else:
+                result.append(item)
+        return result
+
+    return _flatten(nested_list, 0)
 
 
 def chunk_list(lst, chunk_size):

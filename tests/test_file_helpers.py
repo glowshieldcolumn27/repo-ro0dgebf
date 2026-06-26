@@ -13,6 +13,7 @@ from src.utils.file_helpers import (
     get_file_size,
     list_files,
     ensure_directory,
+    _resolve_safe_path,
 )
 
 
@@ -184,3 +185,57 @@ class TestEnsureDirectory:
     def test_existing_directory_no_error(self, tmp_dir):
         ensure_directory(tmp_dir)
         assert tmp_dir.exists()
+
+
+class TestPathTraversalProtection:
+    """Tests for path traversal prevention."""
+
+    def test_traversal_with_dotdot(self, tmp_dir):
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            read_json(tmp_dir / ".." / ".." / "etc" / "passwd.json", base_dir=tmp_dir)
+
+    def test_traversal_write_json(self, tmp_dir):
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            write_json("/tmp/evil.json", {"key": "val"}, base_dir=tmp_dir)
+
+    def test_traversal_read_csv(self, tmp_dir):
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            read_csv_as_dicts(tmp_dir / ".." / "secret.csv", base_dir=tmp_dir)
+
+    def test_traversal_write_csv(self, tmp_dir):
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            write_csv("/etc/shadow", [{"x": "y"}], base_dir=tmp_dir)
+
+    def test_traversal_list_files(self, tmp_dir):
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            list_files("/etc", base_dir=tmp_dir)
+
+    def test_traversal_get_file_size(self, tmp_dir):
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            get_file_size("/etc/passwd", base_dir=tmp_dir)
+
+    def test_traversal_ensure_directory(self, tmp_dir):
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            ensure_directory("/tmp/evil_dir", base_dir=tmp_dir)
+
+    def test_valid_path_within_base(self, tmp_dir):
+        filepath = tmp_dir / "safe.json"
+        filepath.write_text('{"ok": true}')
+        result = read_json(filepath, base_dir=tmp_dir)
+        assert result == {"ok": True}
+
+    def test_no_base_dir_allows_any_path(self, tmp_dir):
+        filepath = tmp_dir / "test.json"
+        filepath.write_text('{"ok": true}')
+        result = read_json(filepath)
+        assert result == {"ok": True}
+
+    def test_symlink_escape_blocked(self, tmp_dir):
+        target = Path("/tmp/symlink_target_test")
+        target.mkdir(exist_ok=True)
+        link = tmp_dir / "escape_link"
+        if link.exists():
+            link.unlink()
+        link.symlink_to(target)
+        with pytest.raises(ValueError, match="Path traversal detected"):
+            list_files(link, base_dir=tmp_dir)

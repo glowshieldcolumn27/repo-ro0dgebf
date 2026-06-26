@@ -176,6 +176,26 @@ class TestFlatten:
     def test_mixed_types(self):
         assert flatten([1, ["a", 2], [True]]) == [1, "a", 2, True]
 
+    def test_max_depth_exceeded_raises(self):
+        # Build a list nested deeper than the limit
+        deep = [42]
+        for _ in range(10):
+            deep = [deep]
+        with pytest.raises(RecursionError, match="Maximum nesting depth"):
+            flatten(deep, max_depth=5)
+
+    def test_custom_max_depth_allows_deeper(self):
+        deep = [42]
+        for _ in range(50):
+            deep = [deep]
+        assert flatten(deep, max_depth=200) == [42]
+
+    def test_default_depth_handles_normal_nesting(self):
+        deep = [42]
+        for _ in range(90):
+            deep = [deep]
+        assert flatten(deep) == [42]
+
 
 class TestChunkList:
     def test_even_chunks(self):

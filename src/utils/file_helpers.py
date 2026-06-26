@@ -6,9 +6,32 @@ import csv
 from pathlib import Path
 
 
-def read_json(filepath):
-    """Read and parse a JSON file."""
-    filepath = Path(filepath)
+def _resolve_safe_path(filepath, base_dir=None):
+    """Resolve a file path and guard against path traversal.
+
+    If base_dir is provided, the resolved path must reside within it.
+    Symlinks are resolved before the check so that symlink-based escapes
+    are caught.
+    """
+    resolved = Path(filepath).resolve()
+    if base_dir is not None:
+        base = Path(base_dir).resolve()
+        if not str(resolved).startswith(str(base) + os.sep) and resolved != base:
+            raise ValueError(
+                f"Path traversal detected: '{filepath}' resolves outside "
+                f"the allowed base directory '{base_dir}'"
+            )
+    return resolved
+
+
+def read_json(filepath, base_dir=None):
+    """Read and parse a JSON file.
+
+    Args:
+        filepath: Path to the JSON file.
+        base_dir: If provided, filepath must resolve within this directory.
+    """
+    filepath = _resolve_safe_path(filepath, base_dir)
     if not filepath.exists():
         raise FileNotFoundError(f"File not found: {filepath}")
     if not filepath.suffix == ".json":
@@ -17,17 +40,29 @@ def read_json(filepath):
         return json.load(f)
 
 
-def write_json(filepath, data, indent=2):
-    """Write data to a JSON file."""
-    filepath = Path(filepath)
+def write_json(filepath, data, indent=2, base_dir=None):
+    """Write data to a JSON file.
+
+    Args:
+        filepath: Path to the output JSON file.
+        data: Data to serialize.
+        indent: JSON indentation level.
+        base_dir: If provided, filepath must resolve within this directory.
+    """
+    filepath = _resolve_safe_path(filepath, base_dir)
     filepath.parent.mkdir(parents=True, exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=indent)
 
 
-def read_csv_as_dicts(filepath):
-    """Read a CSV file and return a list of dictionaries."""
-    filepath = Path(filepath)
+def read_csv_as_dicts(filepath, base_dir=None):
+    """Read a CSV file and return a list of dictionaries.
+
+    Args:
+        filepath: Path to the CSV file.
+        base_dir: If provided, filepath must resolve within this directory.
+    """
+    filepath = _resolve_safe_path(filepath, base_dir)
     if not filepath.exists():
         raise FileNotFoundError(f"File not found: {filepath}")
     if not filepath.suffix == ".csv":
@@ -37,9 +72,16 @@ def read_csv_as_dicts(filepath):
         return list(reader)
 
 
-def write_csv(filepath, data, fieldnames=None):
-    """Write a list of dictionaries to a CSV file."""
-    filepath = Path(filepath)
+def write_csv(filepath, data, fieldnames=None, base_dir=None):
+    """Write a list of dictionaries to a CSV file.
+
+    Args:
+        filepath: Path to the output CSV file.
+        data: List of dictionaries to write.
+        fieldnames: Optional list of column names.
+        base_dir: If provided, filepath must resolve within this directory.
+    """
+    filepath = _resolve_safe_path(filepath, base_dir)
     filepath.parent.mkdir(parents=True, exist_ok=True)
     if not data:
         raise ValueError("Data must not be empty")
@@ -51,17 +93,28 @@ def write_csv(filepath, data, fieldnames=None):
         writer.writerows(data)
 
 
-def get_file_size(filepath):
-    """Get the size of a file in bytes."""
-    filepath = Path(filepath)
+def get_file_size(filepath, base_dir=None):
+    """Get the size of a file in bytes.
+
+    Args:
+        filepath: Path to the file.
+        base_dir: If provided, filepath must resolve within this directory.
+    """
+    filepath = _resolve_safe_path(filepath, base_dir)
     if not filepath.exists():
         raise FileNotFoundError(f"File not found: {filepath}")
     return filepath.stat().st_size
 
 
-def list_files(directory, extension=None):
-    """List files in a directory, optionally filtered by extension."""
-    directory = Path(directory)
+def list_files(directory, extension=None, base_dir=None):
+    """List files in a directory, optionally filtered by extension.
+
+    Args:
+        directory: Path to the directory to list.
+        extension: Optional file extension filter.
+        base_dir: If provided, directory must resolve within this path.
+    """
+    directory = _resolve_safe_path(directory, base_dir)
     if not directory.exists():
         raise FileNotFoundError(f"Directory not found: {directory}")
     if not directory.is_dir():
@@ -73,8 +126,13 @@ def list_files(directory, extension=None):
     return [f.name for f in directory.iterdir() if f.is_file()]
 
 
-def ensure_directory(directory):
-    """Ensure a directory exists, creating it if necessary."""
-    directory = Path(directory)
+def ensure_directory(directory, base_dir=None):
+    """Ensure a directory exists, creating it if necessary.
+
+    Args:
+        directory: Path to the directory to ensure.
+        base_dir: If provided, directory must resolve within this path.
+    """
+    directory = _resolve_safe_path(directory, base_dir)
     directory.mkdir(parents=True, exist_ok=True)
     return directory
